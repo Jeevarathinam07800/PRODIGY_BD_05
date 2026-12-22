@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum RoomType {
+  SINGLE
+  DOUBLE
+  DELUXE
+  SUITE
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(USER)
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("users")
+}
+
+model Hotel {
+  id          String   @id @default(uuid())
+  name        String
+  location    String
+  description String   @db.Text
+  rooms       Room[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("hotels")
+}
+
+model Room {
+  id         String    @id @default(uuid())
+  hotelId    String
+  roomNumber String
+  roomType   RoomType
+  price      Decimal   @db.Decimal(10, 2)
+  capacity   Int
+  isActive   Boolean   @default(true)
+  hotel      Hotel     @relation(fields: [hotelId], references: [id])
+  bookings   Booking[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([hotelId, roomNumber])
+  @@map("rooms")
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  userId     String
+  roomId     String
+  checkIn    DateTime      @db.Date
+  checkOut   DateTime      @db.Date
+  totalPrice Decimal       @db.Decimal(10, 2)
+  status     BookingStatus @default(CONFIRMED)
+  user       User          @relation(fields: [userId], references: [id])
+  room       Room          @relation(fields: [roomId], references: [id])
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([roomId, status, checkIn, checkOut])
+  @@index([userId])
+  @@map("bookings")
+}
